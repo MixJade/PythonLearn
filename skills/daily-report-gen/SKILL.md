@@ -68,7 +68,7 @@ python GetPrjGitRecords.py -a config/config.json -b <模块名> -s <YYYY-MM-DD>
 ```
 
 - `-a`：配置文件路径，必填
-- `-b`：模块名，即配置中 `projects` 的键，**必填**；不传会直接报错，也不能省略成"统计全部"
+- `-b`：模块名，即配置中 `projects` 的键，**AI 调用时必须传**
 - `-s`：起始日期（YYYY-MM-DD），不填默认 7 天前；用户没说日期就不要传
 
 > `-s _` 是给人手动运行时的交互输入占位符，AI 调用时不要用，直接传具体日期。

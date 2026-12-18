@@ -16,10 +16,11 @@ USAGE_HINT = r"""用法：
 
 参数：
   -a, --config      配置文件路径（JSON），必填
-  -b, --module      模块名，对应配置里 projects 的键，必填
+  -b, --module      模块名，对应配置里 projects 的键；不填则交互式选择
   -s, --start-date  起始日期 YYYY-MM-DD（不填则默认近 7 天；传 _ 则交互输入）
 
 示例：
+  python GetPrjGitRecords.py -a example\样例配置.json
   python GetPrjGitRecords.py -a example\样例配置.json -b 项目管理
   python GetPrjGitRecords.py -a example\样例配置.json -b 项目管理 -s 2026-07-01
   python GetPrjGitRecords.py -a example\样例配置.json -b 项目管理 -s _
@@ -74,6 +75,30 @@ def load_config(config_path: str) -> dict:
         config = json.load(f)
 
     return config
+
+
+def prompt_module(config: dict) -> str:
+    """交互选择模块：把 projects 的键按序号列出，用户输入序号返回对应模块名"""
+    projects = config["projects"]
+    module_names = list(projects.keys())
+
+    if len(module_names) == 1:
+        return module_names[0]
+
+    print("请选择模块：")
+    for idx, name in enumerate(module_names, 1):
+        print(f"  {idx}-{name}")
+
+    user_input = input("请输入序号\n> ").strip()
+    if not user_input:
+        print("输入不能为空，请输入序号")
+
+    if user_input.isdigit():
+        choice = int(user_input)
+        if 1 <= choice <= len(module_names):
+            return module_names[choice - 1]
+        print(f"序号超出范围，请输入 1~{len(module_names)}")
+    print(f"找不到模块 [{user_input}]，请输入序号或正确的模块名")
 
 
 def resolve_module(config: dict, module_name: str) -> tuple[str, list[str]]:
@@ -273,7 +298,7 @@ def main():
         "-b", "--module",
         type=str,
         default=None,
-        help="模块名，即 JSON 中 projects 下的键，必填"
+        help="模块名，即 JSON 中 projects 下的键；不填则交互式选择"
     )
 
     parser.add_argument(
@@ -293,9 +318,6 @@ def main():
     if not args.config:
         parser.error(r"缺少配置文件参数，请使用 -a 指定JSON配置文件，例如：-a example\样例配置.json")
 
-    if not args.module:
-        parser.error(r"必须指定模块名，请用 -b 指定，例如：-b 项目管理")
-
     # 读取并校验配置
     try:
         config = load_config(args.config)
@@ -306,8 +328,16 @@ def main():
         print(f"[错误] 配置文件解析失败：{e}")
         sys.exit(1)
 
+    module_arg = args.module
+    if not module_arg:
+        try:
+            module_arg = prompt_module(config)
+        except KeyError as e:
+            print(f"[错误] {e.args[0]}")
+            sys.exit(1)
+
     try:
-        module_name, repo_paths = resolve_module(config, args.module)
+        module_name, repo_paths = resolve_module(config, module_arg)
     except KeyError as e:
         print(f"[错误] {e.args[0]}")
         sys.exit(1)
